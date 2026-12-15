@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint with PSScriptAnalyzer
+        shell: powershell
+        run: |
+          if (-not (Get-Module -ListAvailable PSScriptAnalyzer)) {
+            Install-Module PSScriptAnalyzer -Force -Scope CurrentUser
+          }
+          $results = Invoke-ScriptAnalyzer -Path src -Recurse -Severity Error
+          $results | Format-Table -AutoSize
+          if ($results) { exit 1 }
+
+      - name: Build package
+        shell: powershell
+        run: .\build.ps1
+
+      - name: Smoke test (preview mode, no changes)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File src\TpmControl.ps1 -Preview
+
+      - name: Upload package
+        uses: actions/upload-artifact@v4
+        with:
+          name: tpm-control
+          path: dist/*.zip

@@ -1,0 +1,7 @@
+# Build output
+dist/
+*.zip
+
+# Windows clutter
+Thumbs.db
+desktop.ini
